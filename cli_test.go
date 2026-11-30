@@ -36,8 +36,9 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// garEnv clears HC_TERMINAL_ID: a test run inside Herdr must not hc send to the real terminal.
 func garEnv(home string) []string {
-	return append(os.Environ(), "GAR_HOME="+home, "SHELL=/bin/sh", "GAR_FROM=teste", "GAR_WORKSPACE=ws-teste")
+	return append(os.Environ(), "GAR_HOME="+home, "SHELL=/bin/sh", "GAR_FROM=teste", "GAR_WORKSPACE=ws-teste", "HC_TERMINAL_ID=")
 }
 
 // addIn registers a case as an agent in workspace ws would.

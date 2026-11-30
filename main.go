@@ -28,7 +28,7 @@ const (
 
 const usage = `gar — o agente registra, o humano roda, o agente lê o resultado.
 
-  gar add --why s [--expect s] [--from s] [--timeout dur] [--parallel] [--json] -- <cmd> [<cmd>...]
+  gar add --why s [--expect s] [--from s] [--timeout dur] [--parallel] [--notify t | --no-notify] [--json] -- <cmd> [<cmd>...]
   gar run [<id>] [--yes] [--again]     (só humano: exige TTY; sem id escolhe
                                        com ↑/↓ e Enter entre os pendentes do workspace)
   gar wait [<id>] [--timeout dur]      (sem id: espera os casos running do workspace)
@@ -147,6 +147,8 @@ func cmdAdd(st Store, args []string) int {
 	parallel := fs.Bool("parallel", false, "o caso roda junto de outros, sem entrar na fila do gar run")
 	asJSON := fs.Bool("json", false, "imprime o registro em JSON")
 	timeout := fs.Duration("timeout", defaultStepTimeout, "limite de cada passo (ex.: 10m); estourou, o passo falha e o caso para")
+	notify := fs.String("notify", os.Getenv("HC_TERMINAL_ID"), "terminal hc avisado (hc send) quando o caso termina (padrão $HC_TERMINAL_ID)")
+	noNotify := fs.Bool("no-notify", false, "não avisa terminal nenhum quando o caso termina")
 	flagArgs, steps := args, []string(nil)
 	for i, a := range args {
 		if a == "--" {
@@ -179,7 +181,10 @@ func cmdAdd(st Store, args []string) int {
 	r := &Run{
 		Status: StatusPending, CreatedAt: time.Now(), CreatedBy: *from,
 		Why: *why, Expect: *expect, Cwd: cwd, Host: host, Workspace: detectWorkspace(),
-		StepTimeout: timeout.String(), Parallel: *parallel,
+		StepTimeout: timeout.String(), Parallel: *parallel, NotifyTerminal: *notify,
+	}
+	if *noNotify {
+		r.NotifyTerminal = ""
 	}
 	for _, c := range steps {
 		r.Steps = append(r.Steps, Step{Cmd: c, Status: StatusPending})
@@ -412,7 +417,7 @@ func cmdCancel(st Store, args []string) int {
 	if code >= 0 {
 		return code
 	}
-	_, err := st.Update(id, func(r *Run) error {
+	r, err := st.Update(id, func(r *Run) error {
 		switch {
 		case r.Status == StatusRunning && runnerAlive(r.RunPID):
 			return fmt.Errorf("caso %d está rodando (pid %d vivo); pare o gar run dele: %w", id, r.RunPID, errState)
@@ -435,6 +440,7 @@ func cmdCancel(st Store, args []string) int {
 		return loadErr(err)
 	}
 	fmt.Printf("caso %d cancelado\n", id)
+	notifyDone(r)
 	return 0
 }
 

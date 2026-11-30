@@ -25,14 +25,25 @@ go install github.com/aryrabelo/gar@latest
    # caso 1020 registrado em bora:w1D6
    # [HUMAN] ! gar run
    ```
-2. O agente deixa `gar wait 1020` rodando em background.
+2. O agente encerra o turno. No Herdr app o desfecho chega no terminal dele via `hc send` (veja
+   [Aviso](#aviso)); fora dele, o agente deixa `gar wait 1020` rodando em background.
 3. O humano roda `! gar run` no mesmo workspace: aparecem os casos pendentes dali, o mais antigo
    marcado. `↑`/`↓` escolhe, `Enter` roda, `Esc` sai sem mexer em nada. Cada passo roda num PTY
    (`$SHELL -c`), então prompt de `sudo`/ssh e Ctrl-C funcionam. Para no primeiro que falhar.
    Com `GAR_HERDR_DIALOG=1` (posto pelo mod `gar-run` do Herdr desktop), `Esc` só esconde o diálogo
    (`herdr-app do overlay.close`) e o seletor segue esperando; `q`/Ctrl-C saem. O caso escolhido
    marca o terminal com `hc label $HC_TERMINAL_ID gar.case=<id>`.
-4. O `gar wait` do agente sai com o registro em JSON: saída e exit code de cada passo.
+4. O agente lê o registro em JSON (`gar show 1020 --json`, ou a saída do `gar wait`): saída e exit
+   code de cada passo.
+
+### Aviso
+
+O `gar add` grava em `notify_terminal` o terminal hc de quem pediu (`$HC_TERMINAL_ID`; `--notify t`
+troca, `--no-notify` desliga). Quando o caso termina (fim do `gar run` em `done`/`failed`/`cancelled`,
+inclusive `n` no `[Y/n]`, Ctrl-C e SIGHUP, e `gar cancel`), o gar roda
+`hc send <notify_terminal> "gar: caso 1443 failed (passo 1 exit 124: timeout). Leia: gar show 1443 --json"`
+desanexado: não espera o `hc` e ignora falha dele. Não avisa quando `notify_terminal` está vazio nem
+quando quem rodou ou cancelou está no próprio terminal que pediu (a saída já está ali).
 
 ### Workspace
 
@@ -49,7 +60,7 @@ O `gar add` grava em `workspace` onde o agente estava; o `gar run` sem id usa a 
 
 | Comando | O que faz |
 |---|---|
-| `gar add --why s [--expect s] [--from s] [--timeout dur] [--parallel] [--json] -- <cmd>...` | Registra um caso; cada argumento depois de `--` é um passo. `--why` é obrigatório e diz a barreira que impede o agente de rodar sozinho (hook, EPERM, TTY, sudo/senha, login); ausente ou só espaços, sai com 64 sem gravar nada. `--from` padrão: `$GAR_FROM`. `--timeout` limita cada passo (padrão `10m`): estourou, o passo fica `failed` com `reason: "timeout"` e exit 124, os seguintes são pulados e o `wait` volta. Casos antigos sem o campo usam o padrão. `--parallel` marca o caso como paralelo (`"parallel": true`): o `run` dele não entra na fila e roda junto de qualquer outro. |
+| `gar add --why s [--expect s] [--from s] [--timeout dur] [--parallel] [--notify t \| --no-notify] [--json] -- <cmd>...` | Registra um caso; cada argumento depois de `--` é um passo. `--why` é obrigatório e diz a barreira que impede o agente de rodar sozinho (hook, EPERM, TTY, sudo/senha, login); ausente ou só espaços, sai com 64 sem gravar nada. `--from` padrão: `$GAR_FROM`. `--timeout` limita cada passo (padrão `10m`): estourou, o passo fica `failed` com `reason: "timeout"` e exit 124, os seguintes são pulados e o `wait` volta. Casos antigos sem o campo usam o padrão. `--parallel` marca o caso como paralelo (`"parallel": true`): o `run` dele não entra na fila e roda junto de qualquer outro. `--notify`/`--no-notify`: terminal avisado no fim (veja [Aviso](#aviso)). |
 | `gar run [<id>] [--yes] [--again]` | Só humano: exige TTY em stdin e stdout. Sem id: seletor com os pendentes do workspace, mais antigo primeiro; `Enter` já confirma. Com id: mostra os passos e pergunta `[Y/n]` (Enter vazio roda; `--yes` pula). `--again` roda de novo um caso terminado. Responder `n` cancela o caso. Ao pegar o caso, o `run` grava em `run_by` quem roda: pid, workspace e, no Herdr app, o terminal. Casos sequenciais (o padrão) rodam um por vez: depois da escolha/confirmação o `run` pega o flock de `$GAR_HOME/run.lock`; ocupado, imprime `gar: na fila atrás do caso <id> (há <t>, pid <p>); espera ele terminar (Ctrl-C desiste)` e espera. Enquanto espera, o caso continua `pending` e ganha `"queued": {"pid": <gar run que espera>, "behind": <caso que segura o lock, 0 se o lock não diz>, "since": <entrada na fila>}`; o campo some quando o `run` pega o caso (na mesma gravação que o marca `running`), quando desiste (Ctrl-C/sinal) ou quando o caso é cancelado. `queued` com pid morto (`run` morto por kill -9) conta como ausente. Seletor e `[Y/n]` não seguram a fila. Ctrl-C na fila cancela o caso (fica `cancelled`, exit 130), a menos que outro `run` já o tenha pego. Caso já `running` é recusado antes da fila (exit 4); dois `run` esperando o mesmo caso: o segundo, ao sair da fila, diz que o caso já rodou (exit 4). Casos `--parallel` não entram na fila. |
 | `gar wait [<id>] [--timeout dur]` | Espera o caso terminar (poll de 500 ms) e imprime o JSON. Sem timeout padrão. Sem id: espera os casos `running` agora no workspace (o mesmo escopo do seletor do `run`; sem workspace, todos). Um caso: saída e exit iguais a `gar wait <id>`. Vários: array JSON, exit 0 só se todos `done`, senão o exit do primeiro que não terminou `done` (124 se ainda não terminou no timeout). Nenhum `running`: exit 4. |
 | `gar show <id> [--json]` | Resumo: passo, exit, duração, últimas linhas da saída. Caso `pending` com `queued` vivo: `na fila atrás do <behind> desde <hora> (gar run pid <p>)`. |
