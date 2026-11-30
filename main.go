@@ -184,6 +184,12 @@ func cmdAdd(st Store, args []string) int {
 		StepTimeout: timeout.String(), Parallel: *parallel, NotifyTerminal: *notify,
 	}
 	if *noNotify {
+		both := false
+		fs.Visit(func(f *flag.Flag) { both = both || f.Name == "notify" })
+		if both {
+			fmt.Fprintln(os.Stderr, "gar add: --notify e --no-notify não combinam")
+			return exitUsage
+		}
 		r.NotifyTerminal = ""
 	}
 	for _, c := range steps {

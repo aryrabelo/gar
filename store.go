@@ -51,7 +51,7 @@ type Run struct {
 	Host      string    `json:"host"`
 	Workspace string    `json:"workspace,omitempty"`
 	// NotifyTerminal is the hc terminal told (hc send) when the case finishes:
-	// the agent's $HC_TERMINAL_ID at add time, empty outside Herdr.
+	// $HC_TERMINAL_ID at add time by default (empty outside Herdr), or gar add --notify.
 	NotifyTerminal string     `json:"notify_terminal,omitempty"`
 	RanAt          *time.Time `json:"ran_at"`
 	// RunBy names who took the case: pid, workspace and Herdr terminal.

@@ -150,6 +150,9 @@ func TestAddRecordsNotifyTerminal(t *testing.T) {
 			t.Errorf("HC_TERMINAL_ID=%q %v: notify_terminal %q, quer %q", c.term, c.args, r.NotifyTerminal, c.want)
 		}
 	}
+	if out, code := garIn(t, home, nil, "add", "--why", "teste", "--notify", "t-outro", "--no-notify", "--", "true"); code != exitUsage {
+		t.Errorf("--notify com --no-notify: exit %d, quer %d: %s", code, exitUsage, out)
+	}
 }
 
 // A case run in another terminal tells the asking terminal its id, status and failed step.

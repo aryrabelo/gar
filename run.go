@@ -192,7 +192,12 @@ func cmdRun(st Store, args []string) int {
 	return exit
 }
 
+// cancelPending cancels a case only while the stored one is still pending: a
+// running case belongs to the gar run that claimed it.
 func cancelPending(r *Run) error {
+	if r.Status != StatusPending {
+		return fmt.Errorf("caso %d está %s; não cancelei: %w", r.ID, r.Status, errState)
+	}
 	if err := r.SetStatus(StatusCancelled); err != nil {
 		return err
 	}
