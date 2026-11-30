@@ -41,16 +41,19 @@ type Step struct {
 }
 
 type Run struct {
-	ID        int        `json:"id"`
-	Status    string     `json:"status"`
-	CreatedAt time.Time  `json:"created_at"`
-	CreatedBy string     `json:"created_by"`
-	Why       string     `json:"why"`
-	Expect    string     `json:"expect"`
-	Cwd       string     `json:"cwd"`
-	Host      string     `json:"host"`
-	Workspace string     `json:"workspace,omitempty"`
-	RanAt     *time.Time `json:"ran_at"`
+	ID        int       `json:"id"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	CreatedBy string    `json:"created_by"`
+	Why       string    `json:"why"`
+	Expect    string    `json:"expect"`
+	Cwd       string    `json:"cwd"`
+	Host      string    `json:"host"`
+	Workspace string    `json:"workspace,omitempty"`
+	// NotifyTerminal is the hc terminal told (hc send) when the case finishes:
+	// $HC_TERMINAL_ID at add time by default (empty outside Herdr), or gar add --notify.
+	NotifyTerminal string     `json:"notify_terminal,omitempty"`
+	RanAt          *time.Time `json:"ran_at"`
 	// RunBy names who took the case: pid, workspace and Herdr terminal.
 	RunBy string `json:"run_by,omitempty"`
 	// RunPID is the gar run process that owns a running case (0 in old cases).

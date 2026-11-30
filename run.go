@@ -112,10 +112,12 @@ func cmdRun(st Store, args []string) int {
 		defer rn.mu.Unlock()
 		rn.finished = true
 		if rec.Status == StatusPending {
-			if _, err := st.Update(id, cancelPending); err != nil {
+			r, err := st.Update(id, cancelPending)
+			if err != nil {
 				return loadErr(err)
 			}
 			fmt.Printf("caso %d cancelado\n", id)
+			notifyDone(r)
 			return exitCancelled
 		}
 		fmt.Println("nada rodado")
@@ -186,10 +188,16 @@ func cmdRun(st Store, args []string) int {
 		return fail(exitFailed, err)
 	}
 	fmt.Printf("\ncaso %d: %s (exit %d)\n", id, final, exit)
+	notifyDone(rec)
 	return exit
 }
 
+// cancelPending cancels a case only while the stored one is still pending: a
+// running case belongs to the gar run that claimed it.
 func cancelPending(r *Run) error {
+	if r.Status != StatusPending {
+		return fmt.Errorf("caso %d está %s; não cancelei: %w", r.ID, r.Status, errState)
+	}
 	if err := r.SetStatus(StatusCancelled); err != nil {
 		return err
 	}
@@ -427,8 +435,9 @@ func (rn *runner) cancel(sig syscall.Signal) {
 		// Not claimed yet (confirming or queued): another run may own the case
 		// by now, so cancel only if the stored case is still pending.
 		if rec.Status == StatusPending {
-			if _, err := rn.st.Update(rec.ID, cancelPending); err == nil {
+			if r, err := rn.st.Update(rec.ID, cancelPending); err == nil {
 				fmt.Fprintf(os.Stderr, "\ngar: caso %d cancelado (%s)\n", rec.ID, sig)
+				notifyDone(r)
 			}
 		}
 		clearQueued(rn.st, rec.ID) // --again on a finished case, or the case was taken meanwhile
@@ -451,6 +460,7 @@ func (rn *runner) cancel(sig syscall.Signal) {
 		_ = rec.SetStatus(StatusCancelled)
 		rn.save()
 		fmt.Fprintf(os.Stderr, "\ngar: caso %d cancelado (%s)\n", rec.ID, sig)
+		notifyDone(rec)
 	}
 	os.Exit(128 + int(sig))
 }
