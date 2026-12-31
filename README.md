@@ -53,8 +53,8 @@ tenta de novo a cada 3 s, por até 12 h, nunca com `--force`. Antes de cada nova
   `gar add` leu do `hc get`). Outra sessão, ou um shell no prompt, encerra o aviso sem digitar nada.
 
 Qualquer outra recusa do `hc` (`not_found` etc.) encerra na hora. O resultado fica em `notice` no JSON
-do caso e na linha `aviso:` do `gar show`: `status` é `waiting`, `delivered` ou `failed`, com `reason`,
-`at` e o `pid` do processo que entrega.
+do caso: `status` (`waiting`, `delivered` ou `failed`), `at`, o `pid` do processo que entrega e, quando
+há, `reason`. O `gar show` sem `--json` resume isso na linha `aviso:`.
 
 ### Workspace
 

@@ -168,8 +168,11 @@ func whoIsThere(a *Asker, t *hcTerminal) presence {
 	if promptShell(fg.Argv) {
 		return gone // the text would run as a command
 	}
-	if a == nil { // older case, or hc was silent at add time: any agent will do
-		if t.Status != nil && t.Status.App != "" {
+	inFront := func(app string) bool {
+		return app != "" && (fg.Name == app || (len(fg.Argv) > 0 && filepath.Base(fg.Argv[0]) == app))
+	}
+	if a == nil { // older case, or hc was silent at add time: any agent in front will do
+		if t.Status != nil && inFront(t.Status.App) {
 			return here
 		}
 		return unknown
@@ -184,7 +187,7 @@ func whoIsThere(a *Asker, t *hcTerminal) presence {
 		return gone
 	case now != a.Session:
 		return gone
-	case samePID || fg.Name == a.Agent || (len(fg.Argv) > 0 && filepath.Base(fg.Argv[0]) == a.Agent):
+	case samePID || inFront(a.Agent):
 		return here
 	}
 	return unknown

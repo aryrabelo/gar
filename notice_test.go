@@ -217,6 +217,7 @@ func TestWhoIsThere(t *testing.T) {
 		{"sem label, outro pid", &Asker{PID: 7}, term("", "", 8, "codex"), gone},
 		{"caso antigo, agente", nil, term("", "omp", 8, "omp"), here},
 		{"caso antigo, shell", nil, term("", "omp", 8, "-zsh"), gone},
+		{"caso antigo, status de um agente que saiu", nil, term("", "omp", 8, "vim", "x"), unknown},
 		{"terminal encerrado", omp, &hcTerminal{State: "exited"}, gone},
 	} {
 		if got := whoIsThere(c.a, c.t); got != c.want {
