@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"syscall"
 	"time"
 )
 
@@ -37,22 +36,6 @@ func hideDialog() error {
 func labelCase(id int) {
 	if t := os.Getenv("HC_TERMINAL_ID"); t != "" {
 		_ = quietRun("hc", "label", t, "gar.case="+strconv.Itoa(id))
-	}
-}
-
-// notifyDone tells the terminal that asked for a finished case how it ended.
-// Skipped when nobody asked or when the asker ran it (the output is already in
-// that conversation). hc send waits for a person's draft, so it runs detached
-// and gar never waits on it; errors are ignored.
-func notifyDone(r *Run) {
-	t := r.NotifyTerminal
-	if t == "" || t == os.Getenv("HC_TERMINAL_ID") {
-		return
-	}
-	c := exec.Command("hc", "send", t, doneMessage(r)) // nil stdio: /dev/null
-	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if c.Start() == nil {
-		_ = c.Process.Release()
 	}
 }
 

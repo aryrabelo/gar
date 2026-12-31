@@ -52,8 +52,12 @@ type Run struct {
 	Workspace string    `json:"workspace,omitempty"`
 	// NotifyTerminal is the hc terminal told (hc send) when the case finishes:
 	// $HC_TERMINAL_ID at add time by default (empty outside Herdr), or gar add --notify.
-	NotifyTerminal string     `json:"notify_terminal,omitempty"`
-	RanAt          *time.Time `json:"ran_at"`
+	NotifyTerminal string `json:"notify_terminal,omitempty"`
+	// Asker is who was in NotifyTerminal at add time (nil when hc did not say).
+	Asker *Asker `json:"notify_asker,omitempty"`
+	// Notice is what became of that message (nil: none sent, or an older case).
+	Notice *Notice    `json:"notice,omitempty"`
+	RanAt  *time.Time `json:"ran_at"`
 	// RunBy names who took the case: pid, workspace and Herdr terminal.
 	RunBy string `json:"run_by,omitempty"`
 	// RunPID is the gar run process that owns a running case (0 in old cases).
@@ -126,7 +130,7 @@ func (r *Run) Reset() error {
 		return fmt.Errorf("caso %d está %s; --again só vale para caso terminado: %w", r.ID, r.Status, errState)
 	}
 	r.Status = StatusPending
-	r.RanAt, r.FinishedAt, r.RunBy, r.RunPID = nil, nil, "", 0
+	r.RanAt, r.FinishedAt, r.RunBy, r.RunPID, r.Notice = nil, nil, "", 0, nil
 	for i := range r.Steps {
 		r.Steps[i] = Step{Cmd: r.Steps[i].Cmd, Status: StatusPending}
 	}

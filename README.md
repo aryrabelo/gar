@@ -42,8 +42,19 @@ O `gar add` grava em `notify_terminal` o terminal hc de quem pediu (`$HC_TERMINA
 troca, `--no-notify` desliga). Quando o caso termina (fim do `gar run` em `done`/`failed`/`cancelled`,
 inclusive `n` no `[Y/n]`, Ctrl-C e SIGHUP, e `gar cancel`), o gar roda
 `hc send <notify_terminal> "gar: caso 1443 failed (passo 1 exit 124: timeout). Leia: gar show 1443 --json"`
-desanexado: não espera o `hc` e ignora falha dele. Não avisa quando `notify_terminal` está vazio nem
+num processo desanexado: quem rodou não espera. Não avisa quando `notify_terminal` está vazio nem
 quando quem rodou ou cancelou está no próprio terminal que pediu (a saída já está ali).
+
+Terminal `blocked` (o agente está com uma pergunta aberta; `hc send` sai com 9 e não digita): o processo
+tenta de novo a cada 3 s, por até 12 h, nunca com `--force`. Antes de cada nova tentativa confere se:
+
+- o caso não rodou de novo (`--again`); se rodou, o aviso velho é descartado;
+- a sessão que pediu ainda está no terminal, comparando com `notify_asker` (sessão, agente e pid que o
+  `gar add` leu do `hc get`). Outra sessão, ou um shell no prompt, encerra o aviso sem digitar nada.
+
+Qualquer outra recusa do `hc` (`not_found` etc.) encerra na hora. O resultado fica em `notice` no JSON
+do caso e na linha `aviso:` do `gar show`: `status` é `waiting`, `delivered` ou `failed`, com `reason`,
+`at` e o `pid` do processo que entrega.
 
 ### Workspace
 
