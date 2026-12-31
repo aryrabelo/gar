@@ -74,6 +74,8 @@ func realMain(args []string) int {
 		return cmdCancel(st, rest)
 	case "sql":
 		return cmdSQL(st, rest)
+	case cmdNotify:
+		return runNotify(st, rest)
 	}
 	fmt.Fprintf(os.Stderr, "gar: comando desconhecido %q\n\n%s", cmd, usage)
 	return exitUsage
@@ -191,6 +193,9 @@ func cmdAdd(st Store, args []string) int {
 			return exitUsage
 		}
 		r.NotifyTerminal = ""
+	}
+	if r.NotifyTerminal != "" {
+		r.Asker = askerIn(r.NotifyTerminal)
 	}
 	for _, c := range steps {
 		r.Steps = append(r.Steps, Step{Cmd: c, Status: StatusPending})
@@ -333,6 +338,9 @@ func cmdShow(st Store, args []string) int {
 	if r.Expect != "" {
 		fmt.Println("espera:", r.Expect)
 	}
+	if r.Notice != nil {
+		fmt.Println("aviso:", r.Notice.text(r.NotifyTerminal))
+	}
 	for i, s := range r.Steps {
 		exit := "-"
 		if s.ExitCode != nil {
@@ -446,7 +454,7 @@ func cmdCancel(st Store, args []string) int {
 		return loadErr(err)
 	}
 	fmt.Printf("caso %d cancelado\n", id)
-	notifyDone(r)
+	notifyDone(st, r)
 	return 0
 }
 

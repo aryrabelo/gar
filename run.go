@@ -117,7 +117,7 @@ func cmdRun(st Store, args []string) int {
 				return loadErr(err)
 			}
 			fmt.Printf("caso %d cancelado\n", id)
-			notifyDone(r)
+			notifyDone(st, r)
 			return exitCancelled
 		}
 		fmt.Println("nada rodado")
@@ -188,7 +188,7 @@ func cmdRun(st Store, args []string) int {
 		return fail(exitFailed, err)
 	}
 	fmt.Printf("\ncaso %d: %s (exit %d)\n", id, final, exit)
-	notifyDone(rec)
+	notifyDone(st, rec)
 	return exit
 }
 
@@ -437,7 +437,7 @@ func (rn *runner) cancel(sig syscall.Signal) {
 		if rec.Status == StatusPending {
 			if r, err := rn.st.Update(rec.ID, cancelPending); err == nil {
 				fmt.Fprintf(os.Stderr, "\ngar: caso %d cancelado (%s)\n", rec.ID, sig)
-				notifyDone(r)
+				notifyDone(rn.st, r)
 			}
 		}
 		clearQueued(rn.st, rec.ID) // --again on a finished case, or the case was taken meanwhile
@@ -460,7 +460,7 @@ func (rn *runner) cancel(sig syscall.Signal) {
 		_ = rec.SetStatus(StatusCancelled)
 		rn.save()
 		fmt.Fprintf(os.Stderr, "\ngar: caso %d cancelado (%s)\n", rec.ID, sig)
-		notifyDone(rec)
+		notifyDone(rn.st, rec)
 	}
 	os.Exit(128 + int(sig))
 }
